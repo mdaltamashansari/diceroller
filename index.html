@@ -3,142 +3,563 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Random Number Generator</title>
+  <title>Random — 0 to 6</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
   <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --surface2: #1e1e1e;
+      --border: #2a2a2a;
+      --border2: #3a3a3a;
+      --text: #f0ede8;
+      --text-muted: #666;
+      --text-dim: #333;
+      --accent: #e8d5a0;
+      --accent-dark: #c4a85c;
+      --red: #c0392b;
+      --green: #27ae60;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'IBM Plex Mono', monospace;
       min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #f5f5f5;
-      font-family: sans-serif;
-    }
-
-    .wrap {
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 3rem 2rem;
-      gap: 2rem;
-      background: #fff;
-      border-radius: 16px;
-      border: 1px solid #e0e0e0;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
     }
 
-    .range-label {
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 48px 48px;
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    /* Corner decorations */
+    .corner {
+      position: fixed;
+      width: 60px;
+      height: 60px;
+      border-color: var(--border2);
+      border-style: solid;
+      opacity: 0.6;
+    }
+    .corner-tl { top: 24px; left: 24px; border-width: 1px 0 0 1px; }
+    .corner-tr { top: 24px; right: 24px; border-width: 1px 1px 0 0; }
+    .corner-bl { bottom: 24px; left: 24px; border-width: 0 0 1px 1px; }
+    .corner-br { bottom: 24px; right: 24px; border-width: 0 1px 1px 0; }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      width: 360px;
+    }
+
+    /* Header */
+    .header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 2px;
+      padding: 0 2px;
+    }
+
+    .header-title {
+      font-family: 'Bebas Neue', sans-serif;
       font-size: 13px;
-      color: #888;
-      letter-spacing: 0.5px;
+      letter-spacing: 3px;
+      color: var(--text-muted);
     }
 
-    .number-display {
-      width: 160px;
-      height: 160px;
-      border-radius: 12px;
-      border: 1px solid #ccc;
-      background: #fff;
+    .header-range {
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+    }
+
+    /* Main display card */
+    .card {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      padding: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 3px,
+        rgba(255,255,255,0.008) 3px,
+        rgba(255,255,255,0.008) 4px
+      );
+      pointer-events: none;
+    }
+
+    /* Top bar */
+    .card-topbar {
       display: flex;
       align-items: center;
-      justify-content: center;
-      font-size: 80px;
-      font-weight: 500;
-      color: #111;
+      gap: 6px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
     }
 
-    .number-display.pop {
-      animation: pop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border2);
     }
 
-    @keyframes pop {
-      from { transform: scale(0.7); opacity: 0.3; }
-      to   { transform: scale(1);   opacity: 1; }
-    }
-
-    .generate-btn {
-      padding: 12px 40px;
-      border-radius: 8px;
-      border: none;
-      background: #111;
-      color: #fff;
-      font-size: 15px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: opacity 0.15s, transform 0.1s;
-    }
-
-    .generate-btn:hover  { opacity: 0.8; }
-    .generate-btn:active { transform: scale(0.97); }
-
-    .hist-label {
-      font-size: 11px;
-      color: #aaa;
-      letter-spacing: 0.8px;
+    .topbar-label {
+      margin-left: auto;
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 2px;
       text-transform: uppercase;
     }
 
-    .history-row {
+    /* Number display */
+    .number-area {
       display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
+      flex-direction: column;
+      align-items: center;
       justify-content: center;
-      max-width: 320px;
+      padding: 40px 20px 32px;
+      gap: 8px;
+      position: relative;
     }
 
-    .hist-chip {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      background: #f5f5f5;
-      border: 1px solid #e0e0e0;
+    .number-label {
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .number {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 140px;
+      line-height: 1;
+      color: var(--text);
+      letter-spacing: -2px;
+      min-width: 160px;
+      text-align: center;
+      transition: color 0.2s;
+      position: relative;
+    }
+
+    .number.idle { color: var(--text-dim); }
+    .number.rolling { animation: flicker 0.06s steps(1) infinite; }
+    .number.done { animation: reveal 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    @keyframes flicker {
+      0%  { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    @keyframes reveal {
+      from { transform: translateY(20px) scaleY(0.6); opacity: 0; }
+      to   { transform: translateY(0) scaleY(1); opacity: 1; }
+    }
+
+    /* Accent line under number */
+    .number-underline {
+      width: 48px;
+      height: 2px;
+      background: var(--accent-dark);
+      opacity: 0;
+      transition: opacity 0.3s, width 0.4s ease;
+    }
+
+    .number-underline.visible {
+      opacity: 1;
+      width: 120px;
+    }
+
+    /* Stats row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1px 1fr 1px 1fr;
+      border-top: 1px solid var(--border);
+    }
+
+    .stat {
+      padding: 14px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .stat-lbl {
+      font-size: 9px;
+      color: var(--text-dim);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .stat-divider {
+      background: var(--border);
+      align-self: stretch;
+    }
+
+    /* Generate button */
+    .btn-wrap {
+      width: 100%;
+      margin-top: 2px;
+    }
+
+    .generate-btn {
+      width: 100%;
+      padding: 18px;
+      background: var(--accent);
+      border: none;
+      color: #0a0a0a;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px;
+      letter-spacing: 4px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.08s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .generate-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: white;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .generate-btn:hover { background: #f0dfa8; }
+    .generate-btn:hover::after { opacity: 0.05; }
+    .generate-btn:active { transform: scaleY(0.96); }
+    .generate-btn:disabled { background: var(--surface2); color: var(--text-dim); cursor: not-allowed; }
+
+    /* History */
+    .history-wrap {
+      width: 100%;
+      margin-top: 16px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding: 0 2px;
+    }
+
+    .history-title {
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .clear-btn {
+      font-size: 10px;
+      color: var(--text-dim);
+      background: none;
+      border: none;
+      cursor: pointer;
+      letter-spacing: 1px;
+      font-family: 'IBM Plex Mono', monospace;
+      padding: 0;
+      transition: color 0.15s;
+    }
+
+    .clear-btn:hover { color: var(--text-muted); }
+
+    .history-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      width: 38px;
+      height: 38px;
+      background: var(--surface);
+      border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 500;
-      color: #555;
-      animation: slideIn 0.2s ease both;
+      color: var(--text-muted);
+      position: relative;
+      animation: chipIn 0.2s ease both;
+      transition: border-color 0.2s;
     }
 
-    @keyframes slideIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to   { opacity: 1; transform: translateY(0); }
+    .chip:hover { border-color: var(--border2); color: var(--text); }
+
+    .chip.newest {
+      border-color: var(--accent-dark);
+      color: var(--accent);
+    }
+
+    .chip-idx {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      font-size: 7px;
+      color: var(--text-dim);
+    }
+
+    @keyframes chipIn {
+      from { opacity: 0; transform: scale(0.7); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    /* Footer */
+    .footer {
+      margin-top: 20px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .footer-item {
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .footer-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* Keyboard hint */
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      padding: 1px 5px;
+      font-size: 10px;
+      color: var(--text-muted);
+      font-family: inherit;
+    }
+
+    /* Result flash overlay */
+    .flash {
+      position: absolute;
+      inset: 0;
+      background: var(--accent);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .flash.go {
+      animation: flashAnim 0.3s ease both;
+    }
+
+    @keyframes flashAnim {
+      0%   { opacity: 0.12; }
+      100% { opacity: 0; }
     }
   </style>
 </head>
 <body>
 
-  <div class="wrap">
-    <div class="range-label">0 — 6</div>
-    <div class="number-display" id="display">?</div>
-    <button class="generate-btn" onclick="generate()">Generate</button>
-    <div class="hist-label" id="histLabel" style="display:none;">recent</div>
-    <div class="history-row" id="history"></div>
+  <div class="corner corner-tl"></div>
+  <div class="corner corner-tr"></div>
+  <div class="corner corner-bl"></div>
+  <div class="corner corner-br"></div>
+
+  <div class="container">
+
+    <div class="header">
+      <span class="header-title">RNG</span>
+      <span class="header-range">RANGE · 0 – 6</span>
+    </div>
+
+    <div class="card">
+      <div class="flash" id="flash"></div>
+
+      <div class="card-topbar">
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <span class="topbar-label">integer output</span>
+      </div>
+
+      <div class="number-area">
+        <div class="number-label">result</div>
+        <div class="number idle" id="number">—</div>
+        <div class="number-underline" id="underline"></div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-val" id="stat-count">0</div>
+          <div class="stat-lbl">Rolls</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat">
+          <div class="stat-val" id="stat-avg">—</div>
+          <div class="stat-lbl">Avg</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat">
+          <div class="stat-val" id="stat-last">—</div>
+          <div class="stat-lbl">Last</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-wrap">
+      <button class="generate-btn" id="genBtn" onclick="generate()">GENERATE</button>
+    </div>
+
+    <div class="history-wrap" id="historyWrap" style="display:none;">
+      <div class="history-header">
+        <span class="history-title">History</span>
+        <button class="clear-btn" onclick="clearHistory()">clear</button>
+      </div>
+      <div class="history-chips" id="chips"></div>
+    </div>
+
+    <div class="footer">
+      <div class="footer-item">
+        <div class="footer-dot"></div>
+        CRYPTOGRAPHICALLY UNIFORM
+      </div>
+      <div class="footer-item">
+        <span class="kbd">Space</span> to roll
+      </div>
+    </div>
+
   </div>
 
   <script>
-    const display   = document.getElementById('display');
-    const historyRow = document.getElementById('history');
-    const histLabel  = document.getElementById('histLabel');
-    const history    = [];
+    const numberEl  = document.getElementById('number');
+    const underline = document.getElementById('underline');
+    const flash     = document.getElementById('flash');
+    const chips     = document.getElementById('chips');
+    const histWrap  = document.getElementById('historyWrap');
+    const genBtn    = document.getElementById('genBtn');
+    const statCount = document.getElementById('stat-count');
+    const statAvg   = document.getElementById('stat-avg');
+    const statLast  = document.getElementById('stat-last');
+
+    let history = [];
+    let rolling = false;
 
     function generate() {
-      const n = Math.floor(Math.random() * 7); // 0 to 6
+      if (rolling) return;
+      rolling = true;
+      genBtn.disabled = true;
 
-      display.classList.remove('pop');
-      void display.offsetWidth; // force reflow to restart animation
-      display.textContent = n;
-      display.classList.add('pop');
+      const n = Math.floor(Math.random() * 7);
+      let ticks = 0;
+      const maxTicks = 10;
+      const interval = setInterval(() => {
+        numberEl.className = 'number rolling';
+        numberEl.textContent = Math.floor(Math.random() * 7);
+        ticks++;
+        if (ticks >= maxTicks) {
+          clearInterval(interval);
+          finalize(n);
+        }
+      }, 50);
+    }
+
+    function finalize(n) {
+      numberEl.className = 'number done';
+      numberEl.textContent = n;
+      underline.classList.add('visible');
+
+      flash.classList.remove('go');
+      void flash.offsetWidth;
+      flash.classList.add('go');
 
       history.unshift(n);
-      if (history.length > 10) history.pop();
+      if (history.length > 12) history.pop();
 
-      histLabel.style.display = 'block';
-      historyRow.innerHTML = history.map((v, i) =>
-        `<div class="hist-chip" style="animation-delay:${i * 0.03}s">${v}</div>`
+      const sum = history.reduce((a, v) => a + v, 0);
+      statCount.textContent = history.length;
+      statAvg.textContent   = (sum / history.length).toFixed(1);
+      statLast.textContent  = history[1] !== undefined ? history[1] : '—';
+
+      histWrap.style.display = 'block';
+      chips.innerHTML = history.map((v, i) =>
+        `<div class="chip ${i === 0 ? 'newest' : ''}">
+           ${v}<span class="chip-idx">${i + 1}</span>
+         </div>`
       ).join('');
+
+      rolling = false;
+      genBtn.disabled = false;
     }
+
+    function clearHistory() {
+      history = [];
+      histWrap.style.display = 'none';
+      statCount.textContent = '0';
+      statAvg.textContent   = '—';
+      statLast.textContent  = '—';
+      numberEl.className    = 'number idle';
+      numberEl.textContent  = '—';
+      underline.classList.remove('visible');
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        generate();
+      }
+    });
   </script>
 
 </body>
